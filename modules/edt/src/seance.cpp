@@ -1,6 +1,10 @@
 #include <iostream>
 #include <string>
 #include <stdexcept>
+#include <memory>
+#include <vector>
+
+
 
 class ConflitException : public std::runtime_error {
 public:
@@ -42,6 +46,7 @@ public :
     bool conflitEnseignant(const Seance& autre) const {
         return enseignant_== autre.enseignant_ && creneau_.chevauche(autre.creneau_);
 
+
     }
     bool conflitGroupe(const Seance& autre) const {
         return groupe_ == autre.groupe_ && creneau_.chevauche(autre.creneau_);
@@ -68,9 +73,32 @@ public:
     std::string type() const override { return "TD"; }
 };
 class  TP : public Seance {
+public:    
     using Seance::Seance;
     std::string type() const override { return "TP"; }
 };
+
+class EmploiDuTemps {
+public:
+    void ajouter(std::unique_ptr<Seance> s) {
+        for (const auto& existance : seances_) {
+            if (existance->conflitSalle(*s)) {
+                throw ConflitException("Salle deja occupee");
+            }
+            if (existance->conflitEnseignant(*s)) {
+                throw ConflitException("Enseignant deja occupe");
+            }
+            if (existance->conflitGroupe(*s)) {
+                throw ConflitException(" Groupe deja occupe");
+            }
+        }
+        seances_.push_back(std::move(s));
+
+    }   
+    std::size_t taille() const { return seances_.size();  }
+private:
+    std::vector<std::unique_ptr<Seance>> seances_;
+};    
 
 int main() {
     CM c("INF201", "ENS01", "G1", "A101", Creneau(Jour::Lundi, 480,600));
@@ -80,7 +108,7 @@ int main() {
     std::cout << t.type() << "\n";
 
     TP p("INF201", "ENS01", "G1", "A101", Creneau(Jour::Mardi, 480, 600));
-    std::cout << t.type() << "\n";
+    std::cout << p.type() << "\n";
 
     CM a("INF201", "ENS01", "G1", "A101", Creneau(Jour::Lundi, 480, 600));
     TD b("INF202", "ENS02", "G2", "A101", Creneau(Jour::Lundi, 540, 660 ));
@@ -92,6 +120,48 @@ int main() {
     } catch (const ConflitException& e) {
     std::cout << "Erreur : " << e.what() << "\n";
     }
+    EmploiDuTemps edt;
+    edt.ajouter(std::make_unique<CM>("INF201", "ENS01", "G1", "A101", Creneau(Jour::Lundi, 480, 600)));
+    try {
+        edt.ajouter(std::make_unique<TD>("INF202", "ENS02", "G2", "A101", Creneau(Jour::Lundi, 540, 660)));
+    } catch (const ConflitException& e) {
+    std::cout << "Refuse : " << e.what() << "\n";
+    }
+    std::cout << edt.taille() << "\n";
+
+
+    EmploiDuTemps edt2;
+    edt2.ajouter(std::make_unique<CM>("INF201", "ENS01", "G1", "A101", Creneau(Jour::Lundi, 480, 600)));
+    try {
+        edt2.ajouter(std::make_unique<TD>("INF202", "ENS01", "G2", "B202", Creneau(Jour::Lundi, 540, 660)));
+    } catch (const ConflitException& e) {
+        std::cout << "Refuse : " << e.what() << "\n";
+    }  
+
+    EmploiDuTemps edt3;
+    edt3.ajouter(std::make_unique<CM>("INF201", "ENS01", "G1", "A101", Creneau(Jour::Lundi, 480, 600)));
+    try {
+       edt3.ajouter(std::make_unique<TD>("INF202", "ENS02", "G1", "A201", Creneau(Jour::Lundi, 540, 660)));
+    } catch (const ConflitException& e) {
+        std::cout << "Refuse : " << e.what() << "\n";
+    }
+
+    EmploiDuTemps edt4;
+    edt4.ajouter(std::make_unique<CM>("INF201", "ENS01", "G1", "A101", Creneau(Jour::Lundi, 480, 600)));
+    try {
+       edt4.ajouter(std::make_unique<TD>("INF202", "ENS02", "G2", "A202", Creneau(Jour::Mardi, 480, 600)));
+    } catch (const ConflitException& e) {
+        std::cout << "Refuse : " << e.what() << "\n";
+    }
+
+    EmploiDuTemps edt5;
+    edt5.ajouter(std::make_unique<CM>("INF201", "ENS01", "G1", "A101", Creneau(Jour::Lundi, 480, 600)));
+    try {
+       edt5.ajouter(std::make_unique<TD>("INF201", "ENS02", "G2", "A202", Creneau(Jour::Mardi, 480, 600)));
+    } catch (const ConflitException& e) {
+        std::cout << "Refuse : " << e.what() << "\n";
+    }
+    
 
     return 0;
 }
