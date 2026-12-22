@@ -1,5 +1,6 @@
 #pragma once
 
+#include "uincampus/matricule.hpp"
 #include "uincampus/note.hpp"
 #include "uincampus/regles.hpp"
 #include "uincampus/ue.hpp"
@@ -12,7 +13,7 @@ namespace uin {
 
 /// Identité civile d'un étudiant (agrégat : à initialiser avec des initialiseurs désignés).
 struct Identite {
-    std::string matricule;
+    Matricule matricule;
     std::string nom;
     std::string prenom;
 };
@@ -35,7 +36,7 @@ class Etudiant {
     Etudiant(Identite identite, std::initializer_list<ResultatUE> resultats);
 
     [[nodiscard]] const std::string &matricule() const {
-        return identite_.matricule;
+        return identite_.matricule.texte();
     }
     [[nodiscard]] const std::string &nom() const {
         return identite_.nom;

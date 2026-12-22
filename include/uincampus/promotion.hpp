@@ -14,7 +14,13 @@ class Promotion {
   public:
     /// @throws std::invalid_argument si le nom est vide
     explicit Promotion(std::string nom);
+    static constexpr std::size_t effectifMax = 200;
 
+    /// Une ligne du classement. Les ex æquo partagent le même rang (1, 2, 2, 4…).
+    struct LigneClassement {
+        int rang;
+        const Etudiant *etudiant;
+    };
     [[nodiscard]] const std::string &nom() const {
         return nom_;
     }
@@ -27,6 +33,7 @@ class Promotion {
 
     /// Inscrit un étudiant (paramètre puits : passer un temporaire ou utiliser std::move).
     /// @throws std::invalid_argument si le matricule est déjà inscrit
+    /// @throws std::length_error si l'effectif maximal est atteint
     void inscrire(Etudiant etudiant);
 
     [[nodiscard]] bool estInscrit(std::string_view matricule) const;
@@ -41,7 +48,7 @@ class Promotion {
 
     /// Étudiants ayant des résultats, du meilleur au moins bon (ordre d'inscription en cas
     /// d'égalité). Les pointeurs sont invalidés par toute inscription ou tout retrait.
-    [[nodiscard]] std::vector<const Etudiant *> classement() const;
+    [[nodiscard]] std::vector<LigneClassement> classement() const;
 
   private:
     std::string nom_;
