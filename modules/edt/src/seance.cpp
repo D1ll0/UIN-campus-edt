@@ -5,6 +5,7 @@
 #include <vector>
 #include <fstream>
 #include <sstream>
+#include <ostream>
 
 
 
@@ -30,12 +31,18 @@ public:
     Jour  jour() const {return jour_;} 
     int debut() const { return debut_;}
     int fin() const { return fin_;}
+    bool operator==(const Creneau& autre) const {
+        return jour_==autre.jour_ && debut_ == autre.debut_ && fin_ == autre.fin_;
+    }
     
 private:
     Jour jour_;
     int debut_;
     int fin_;
 }; 
+std::ostream& operator<<(std::ostream& os, const Creneau& c) {
+    return os << "jour " << static_cast<int>(c.jour()) << "; " << c.debut() << "-" << c.fin();
+}
 class Seance {
 public :
     Seance(std::string ue, std::string enseignant, std::string groupe, 
@@ -106,7 +113,7 @@ std::vector<std::string> decouper(const std::string& ligne) {
     }
     return morceaux;
 }
-std::unique_ptr<Seance> depuisLigneCsv(const std::string& ligne) {
+std::unique_ptr<Seance>  depuisLigneCsv(const std::string& ligne) {
     auto p = decouper(ligne);
     if (p.size() != 8) {
         throw std::runtime_error("8 champs attendus");
@@ -246,6 +253,10 @@ int main() {
     
     EmploiDuTemps relu = EmploiDuTemps::charger("seances.csv");
     std::cout << relu.taille() << "\n";
+
+    Creneau u(Jour::Lundi, 480, 600);
+    Creneau v(Jour::Lundi, 480, 600);
+    std::cout << (u == v) << " " << u << "\n";
 
 
 
