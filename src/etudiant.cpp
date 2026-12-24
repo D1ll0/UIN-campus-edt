@@ -1,5 +1,6 @@
 #include "uincampus/etudiant.hpp"
 
+#include <algorithm>
 #include <cassert>
 #include <format>
 #include <stdexcept>
@@ -10,7 +11,7 @@ namespace uin {
 Etudiant::Etudiant(Identite identite) : identite_{std::move(identite)} {
     if (identite_.nom.empty() || identite_.prenom.empty()) {
         throw std::invalid_argument(std::format(
-            "Étudiant {} : le nom et le prénom sont obligatoires", identite_.matricule.texte()));
+            "Étudiant {} : le nom et le prénom sont obligatoires", identite_.matricule));
     }
 }
 Etudiant::Etudiant(Identite identite, std::initializer_list<ResultatUE> resultats)
@@ -45,7 +46,10 @@ double Etudiant::moyenne() const {
     }
     return sommePonderee / sommeCoefficients;
 }
-
+const ResultatUE &Etudiant::meilleurResultat() const {
+    assert(aDesResultats() && "Etudiant::meilleurResultat() : aucun résultat");
+    return *std::ranges::max_element(resultats_, {}, &ResultatUE::note);
+}
 int Etudiant::creditsObtenus() const {
     int total{0};
     for (const auto &[ue, note] : resultats_) {

@@ -1,6 +1,7 @@
 #include "uincampus/matricule.hpp"
 
 #include <format>
+#include <ostream>
 #include <stdexcept>
 #include <utility>
 
@@ -37,6 +38,10 @@ bool Matricule::estValide(std::string_view texte) {
         }
     }
     return versEntier(suite.substr(6, 3)) >= 1; // le numéro 000 n'existe pas
+}
+
+std::ostream &operator<<(std::ostream &flux, const Matricule &matricule) {
+    return flux << matricule.texte_;
 }
 
 Matricule::Matricule(std::string texte) : texte_{std::move(texte)} {
