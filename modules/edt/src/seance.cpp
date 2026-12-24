@@ -6,6 +6,7 @@
 #include <fstream>
 #include <sstream>
 #include <ostream>
+#include "uincampus/salles/Salle.hpp"
 
 
 
@@ -216,6 +217,13 @@ void verifier() {
         refuse = true;
     }
     cas("conflit de groupe refuse", refuse);
+    uin::salles::Salle s("A101", "Bloc A", 50, true, false);
+    cas("capacite exactement egale acceptee", s.accepte(50));
+    cas("capacite depassee refusee", !s.accepte(51));
+    cas("TP refuse sans postes informatiques", !s.convientPourTp(30));
+
+
+
 }
 
 

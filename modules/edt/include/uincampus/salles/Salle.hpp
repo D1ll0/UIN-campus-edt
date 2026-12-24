@@ -16,6 +16,10 @@ public:
     int capacite() const { return capacite_; }
     bool projecteur() const { return projecteur_; }
     bool postes() const { return postes_; }
+    bool accepte(int effectif) const {return effectif <= capacite_;}
+    bool convientPourTp(int effectif) const {
+        return postes_ && accepte(effectif); 
+    }
 private:
     std::string code_, batiment_;
     int capacite_;
