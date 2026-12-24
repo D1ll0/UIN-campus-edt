@@ -177,88 +177,51 @@ public:
       
 private:
     std::vector<std::unique_ptr<Seance>> seances_;
-};    
+};  void cas(const std::string& nom, bool ok) {
+    std::cout << (ok ? "[OK]  " : "[ECHEC] ") << nom << "\n";
+}
 
-int main() {
-    CM c("INF201", "ENS01", "G1", "A101", Creneau(Jour::Lundi, 480,600));
-    std::cout << c.type() << " " << c.ue() << "\n";
+void verifier() {
+    Creneau a(Jour::Lundi, 480, 600);
+    cas("creneaux adjacents : pas de chevauchement",
+        !a.chevauche(Creneau(Jour::Lundi, 600, 720)));
+    cas("chevauchement partiel detecte",
+        a.chevauche(Creneau(Jour::Lundi, 540, 660)));
 
-    TD t("INF201", "ENS01", "G1", "A101", Creneau(Jour::Mardi, 480, 600));
-    std::cout << t.type() << "\n";
-
-    TP p("INF201", "ENS01", "G1", "A101", Creneau(Jour::Mardi, 480, 600));
-    std::cout << p.type() << "\n";
-
-    CM a("INF201", "ENS01", "G1", "A101", Creneau(Jour::Lundi, 480, 600));
-    TD b("INF202", "ENS02", "G2", "A101", Creneau(Jour::Lundi, 540, 660 ));
-    std::cout << a.conflitSalle(b) << "\n";
-    std::cout << a.conflitEnseignant(b) <<  "\n";
-    std::cout << a.conflitGroupe(b)  << "\n";
-    try {
-       throw ConflitException("Salle deja occupee");
-    } catch (const ConflitException& e) {
-    std::cout << "Erreur : " << e.what() << "\n";
-    }
     EmploiDuTemps edt;
-    edt.ajouter(std::make_unique<CM>("INF201", "ENS01", "G1", "A101", Creneau(Jour::Lundi, 480, 600)));
+    edt.ajouter(std::make_unique<CM>("INF201", "ENS01", "G1", "A101", a));
+
+    bool refuse = false;
     try {
         edt.ajouter(std::make_unique<TD>("INF202", "ENS02", "G2", "A101", Creneau(Jour::Lundi, 540, 660)));
-    } catch (const ConflitException& e) {
-    std::cout << "Refuse : " << e.what() << "\n";
+    } catch (const ConflitException&) {
+        refuse = true;
     }
-    std::cout << edt.taille() << "\n";
+    cas("conflit de salle refuse", refuse);
 
-
-    EmploiDuTemps edt2;
-    edt2.ajouter(std::make_unique<CM>("INF201", "ENS01", "G1", "A101", Creneau(Jour::Lundi, 480, 600)));
+    refuse = false;
     try {
-        edt2.ajouter(std::make_unique<TD>("INF202", "ENS01", "G2", "B202", Creneau(Jour::Lundi, 540, 660)));
-    } catch (const ConflitException& e) {
-        std::cout << "Refuse : " << e.what() << "\n";
-    }  
-
-    EmploiDuTemps edt3;
-    edt3.ajouter(std::make_unique<CM>("INF201", "ENS01", "G1", "A101", Creneau(Jour::Lundi, 480, 600)));
-    try {
-       edt3.ajouter(std::make_unique<TD>("INF202", "ENS02", "G1", "A201", Creneau(Jour::Lundi, 540, 660)));
-    } catch (const ConflitException& e) {
-        std::cout << "Refuse : " << e.what() << "\n";
+        edt.ajouter(std::make_unique<TD>("INF202", "ENS01", "G2", "B202", Creneau(Jour::Lundi, 540, 660)));
+    } catch (const ConflitException&) {
+        refuse = true;
     }
+    cas("conflit d'enseignant refuse", refuse);
 
-    EmploiDuTemps edt4;
-    edt4.ajouter(std::make_unique<CM>("INF201", "ENS01", "G1", "A101", Creneau(Jour::Lundi, 480, 600)));
+    edt.sauvegarder("verif.csv");
+    cas("aller-retour par fichier", EmploiDuTemps::charger("verif.csv").taille() == 1);
+    refuse = false;
     try {
-       edt4.ajouter(std::make_unique<TD>("INF202", "ENS02", "G2", "A202", Creneau(Jour::Mardi, 480, 600)));
-    } catch (const ConflitException& e) {
-        std::cout << "Refuse : " << e.what() << "\n";
+        edt.ajouter(std::make_unique<TD>("INF202", "ENS02", "G1", "B202", Creneau(Jour::Lundi, 540, 660))); 
+    } catch (const ConflitException&) {
+        refuse = true;
     }
-
-    EmploiDuTemps edt5;
-    edt5.ajouter(std::make_unique<CM>("INF201", "ENS01", "G1", "A101", Creneau(Jour::Lundi, 480, 600)));
-    try {
-       edt5.ajouter(std::make_unique<TD>("INF201", "ENS02", "G2", "A202", Creneau(Jour::Mardi, 480, 600)));
-    } catch (const ConflitException& e) {
-        std::cout << "Refuse : " << e.what() << "\n";
-    }
-    CM x("INF201", "ENS01", "G1", "A101", Creneau(Jour::Lundi, 480, 600));
-    std::cout << x.salle() << " " << x.creneau().debut() << "\n";
-
-    CM y("INF201", "ENS01", "G1", "A101", Creneau(Jour::Lundi, 480,600));
-    std::cout << versLigneCsv(y) << "\n";
-
-    edt.sauvegarder("seances.csv");
-
-    auto parts = decouper("CM; INF201; ENS01; G1; A101; 0; 480; 600");
-    std::cout << parts.size() << " " << parts[1] << "\n";
-    
-    EmploiDuTemps relu = EmploiDuTemps::charger("seances.csv");
-    std::cout << relu.taille() << "\n";
-
-    Creneau u(Jour::Lundi, 480, 600);
-    Creneau v(Jour::Lundi, 480, 600);
-    std::cout << (u == v) << " " << u << "\n";
-
-
-
-    return 0;
+    cas("conflit de groupe refuse", refuse);
 }
+
+
+
+int main() {
+
+    verifier();
+    return 0;
+}    
