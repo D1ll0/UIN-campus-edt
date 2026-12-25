@@ -175,7 +175,30 @@ public:
         }
         return edt;
     }
-      
+    void afficherGroupe(const std::string& groupe) const {
+        for (const auto& s : seances_) {
+            if (s->groupe() == groupe ) {
+                std::cout << s->type() << " " << s->ue() << " "
+                          << s->salle() << " " << s->creneau() << "\n"; 
+            }
+        }
+    }
+    void afficherEnsiegnant(const std::string& groupe) const {
+        for (const auto& s : seances_) {
+            if (s->enseignant() == groupe ) {
+                std::cout << s->type() << " " << s->ue() << " "
+                          << s->salle() << " " << s->creneau() << "\n"; 
+            }
+        }
+    }void afficherSalle(const std::string& groupe) const {
+        for (const auto& s : seances_) {
+            if (s->salle() == groupe ) {
+                std::cout << s->type() << " " << s->ue() << " "
+                          << s->salle() << " " << s->creneau() << "\n"; 
+            }
+        }
+    }
+
 private:
     std::vector<std::unique_ptr<Seance>> seances_;
 };  void cas(const std::string& nom, bool ok) {
@@ -227,9 +250,14 @@ void verifier() {
 }
 
 
-
 int main() {
-
     verifier();
+
+    EmploiDuTemps edt;
+    edt.ajouter(std::make_unique<CM>("INF201", "ENS01", "G1", "A101", Creneau(Jour::Lundi, 480, 600)));
+    edt.ajouter(std::make_unique<TD>("INF202", "ENS02", "G2", "B202", Creneau(Jour::Mardi, 480, 600)));
+    edt.afficherGroupe("G1");
+    edt.afficherEnsiegnant("ENS01");
+    edt.afficherSalle("A101");
     return 0;
-}    
+}
