@@ -32,8 +32,8 @@ class Promotion {
     }
 
     /// Inscrit un étudiant (paramètre puits : passer un temporaire ou utiliser std::move).
-    /// @throws std::invalid_argument si le matricule est déjà inscrit
-    /// @throws std::length_error si l'effectif maximal est atteint
+    /// @throws ConflitDonnees si le matricule est déjà inscrit
+    /// @throws CapaciteAtteinte si l'effectif maximal est atteint
     void inscrire(Etudiant etudiant);
 
     [[nodiscard]] bool estInscrit(std::string_view matricule) const;

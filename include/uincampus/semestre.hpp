@@ -19,7 +19,7 @@ class Semestre {
     }
 
     /// Ajoute une UE au programme et renvoie l'UE partagée.
-    /// @throws std::invalid_argument si une UE de même code existe déjà
+    /// @throws ConflitDonnees si une UE de même code existe déjà
     std::shared_ptr<const UE> ajouterUE(UE ue);
 
     /// UE de ce code, ou nullptr.

@@ -1,10 +1,11 @@
 #pragma once
 
 #include "uincampus/regles.hpp"
-
 #include <compare>
+#include <expected>
 #include <format>
 #include <iosfwd>
+#include <string>
 
 namespace uin {
 
@@ -15,6 +16,8 @@ class Note {
     /// @throws std::invalid_argument si la valeur est hors de [noteMin ; noteMax]
     explicit Note(double valeur);
 
+    /// Construit une note sans exception à partir d'une valeur, ou renvoie le message d'erreur.
+    [[nodiscard]] static std::expected<Note, std::string> essayer(double valeur);
     /// @throws std::invalid_argument si le barème ou la note obtenue sont invalides
     [[nodiscard]] static Note depuisBareme(double valeur, double bareme);
 
