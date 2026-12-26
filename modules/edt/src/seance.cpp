@@ -7,7 +7,7 @@
 #include <sstream>
 #include <ostream>
 #include "uincampus/salles/Salle.hpp"
-
+#include <stdexcept>
 
 
 class ConflitException : public std::runtime_error {
@@ -15,8 +15,39 @@ public:
     using std::runtime_error::runtime_error;
 };
 
-
 enum class Jour { Lundi, Mardi, Mercredi, Jeudi, Vendredi, Samedi, };
+
+std::string deuxChiffres(int n) {
+    return (n < 10 ? "0" : "") + std::to_string(n);
+}
+
+std::string heure(int minutes) {
+    return deuxChiffres(minutes / 60) + ":" + deuxChiffres(minutes % 60);
+}
+
+std::string nomJour(Jour j) {
+    switch (j) {
+        case Jour::Lundi: return "Lundi";
+        case Jour::Mardi: return "Mardi";
+        case Jour::Mercredi: return "Mercredi";
+        case Jour::Jeudi: return "Jeudi";
+        case Jour::Vendredi: return "Vendredi";
+        case Jour::Samedi: return "Samedi";
+    }
+    return "?";
+}
+
+int lireHeure(const std::string& texte) {
+    if (texte.size() != 5 || texte[2] != ':') {
+        throw std::invalid_argument("Format attendu : HH:MM");
+    }
+    int h = std::stoi(texte.substr(0, 2));
+    int m = std::stoi(texte.substr(3, 2));
+    if (h < 0 || h > 23 || m < 0 || m > 59) {
+        throw std::invalid_argument("Heure hors limites");
+    }
+    return h * 60 + m;
+}
 
 class Creneau {
 public:
@@ -41,9 +72,12 @@ private:
     int debut_;
     int fin_;
 }; 
+
+std::string heure(int minutes);
 std::ostream& operator<<(std::ostream& os, const Creneau& c) {
-    return os << "jour " << static_cast<int>(c.jour()) << "; " << c.debut() << "-" << c.fin();
+    return os << nomJour(c.jour()) << " " << heure(c.debut()) << "-" << heure(c.fin());
 }
+
 class Seance {
 public :
     Seance(std::string ue, std::string enseignant, std::string groupe, 
@@ -60,11 +94,13 @@ public :
     bool conflitSalle(const Seance& autre) const {
         return salle_ == autre.salle_ && creneau_.chevauche(autre.creneau_);
     }
+
     bool conflitEnseignant(const Seance& autre) const {
         return enseignant_== autre.enseignant_ && creneau_.chevauche(autre.creneau_);
 
 
     }
+
     bool conflitGroupe(const Seance& autre) const {
         return groupe_ == autre.groupe_ && creneau_.chevauche(autre.creneau_);
     }
@@ -79,16 +115,19 @@ private:
     
     
 };
+
 class CM : public Seance {
 public:
     using Seance::Seance;
     std::string type() const override  {return "CM";}
 };
+
 class TD : public Seance {
 public:
     using Seance::Seance;
     std::string type() const override { return "TD"; }
 };
+
 class  TP : public Seance {
 public:    
     using Seance::Seance;
@@ -143,6 +182,7 @@ public:
         seances_.push_back(std::move(s));
 
     }   
+
     std::size_t taille() const { return seances_.size();  }
 
     void sauvegarder(const std::string& chemin) const {
@@ -175,6 +215,7 @@ public:
         }
         return edt;
     }
+
     void afficherGroupe(const std::string& groupe) const {
         for (const auto& s : seances_) {
             if (s->groupe() == groupe ) {
@@ -183,14 +224,17 @@ public:
             }
         }
     }
-    void afficherEnsiegnant(const std::string& groupe) const {
+
+    void afficherEnseignant(const std::string& groupe) const {
         for (const auto& s : seances_) {
             if (s->enseignant() == groupe ) {
                 std::cout << s->type() << " " << s->ue() << " "
                           << s->salle() << " " << s->creneau() << "\n"; 
             }
         }
-    }void afficherSalle(const std::string& groupe) const {
+    }
+
+    void afficherSalle(const std::string& groupe) const {
         for (const auto& s : seances_) {
             if (s->salle() == groupe ) {
                 std::cout << s->type() << " " << s->ue() << " "
@@ -245,19 +289,84 @@ void verifier() {
     cas("capacite depassee refusee", !s.accepte(51));
     cas("TP refuse sans postes informatiques", !s.convientPourTp(30));
 
+    cas("lireHeure convertit 08:30 en 510", lireHeure("08:30") == 510);
+
+    bool erreur = false;
+    try {
+        lireHeure("8h30");
+    } catch (const std::invalid_argument&) {
+    erreur = true;
+    }
+    cas("lireHeure refuse un format invalide", erreur);
+    
+    cas("lireHeure 00:00 vaut 0", lireHeure("00:00") == 0);
+    cas("lireHeure 23:59 vaut 1439", lireHeure("23:59") == 1439);
+
+
 
 
 }
+ std::string demander(const std::string& question) {
+    std::string reponse;
+    std::cout << question;
+    std::getline(std::cin, reponse);
+    return reponse;
+}
+void menu(EmploiDuTemps& edt) {
+    std::string ligne;
+    while (true) {
+        std::cout << "\n1. Afficher un groupe\n2. Afficher un enseignant\n"
+                  << "3. Afficher une salle\n4. Ajouter une seance\n"
+                  << "5. Sauvegarder\n6. Charger\n0. Quitter\nChoix : ";
+        if (!std::getline(std::cin, ligne)) {
+            std::cout << "\nFin de l'entree.\n";
+            return;
+        }
+        try {
+            if (ligne == "0") {
+                return;
+            } else if (ligne == "1") {
+                edt.afficherGroupe(demander("Groupe : "));
+            } else if (ligne == "2") {
+                edt.afficherEnseignant(demander("Enseignant : "));
+            } else if (ligne == "3") {
+                edt.afficherSalle(demander("Salle : "));
+            } else if (ligne == "4") {
+                std::string type = demander("Type (CM/TD/TP) : ");
+                std::string ue = demander("UE : ");
+                std::string ens = demander("Enseignant : ");
+                std::string groupe = demander("Groupe : ");
+                std::string salle = demander("Salle : ");
+                std::string jour = demander("Jour (0=Lundi ... 5=Samedi) : ");
+                int debut = lireHeure(demander("Debut (HH:MM) : "));
+                int fin = lireHeure(demander("Fin (HH:MM) : "));
+                edt.ajouter(depuisLigneCsv(type + ";" + ue + ";" + ens + ";" + groupe + ";"
+                    + salle + ";" + jour + ";" + std::to_string(debut) + ";" + std::to_string(fin)));
+                std::cout << "Seance ajoutee.\n";
+            } else if (ligne == "5") {
+                edt.sauvegarder("seances.csv");
+                std::cout << "Sauvegarde faite.\n";
+            } else if (ligne == "6") {
+                edt = EmploiDuTemps::charger("seances.csv");
+                std::cout << "Chargement fait.\n";
+            } else {
+                std::cout << "Choix invalide : tape un nombre de 0 a 6.\n";
+            }
+        } catch (const std::exception& e) {
+            std::cout << "Erreur : " << e.what() << "\n";
+        }
+    }
+}
 
 
-int main() {
-    verifier();
+
+
+int main()  {
 
     EmploiDuTemps edt;
     edt.ajouter(std::make_unique<CM>("INF201", "ENS01", "G1", "A101", Creneau(Jour::Lundi, 480, 600)));
-    edt.ajouter(std::make_unique<TD>("INF202", "ENS02", "G2", "B202", Creneau(Jour::Mardi, 480, 600)));
-    edt.afficherGroupe("G1");
-    edt.afficherEnsiegnant("ENS01");
-    edt.afficherSalle("A101");
+    menu(edt);
+
     return 0;
+
 }
