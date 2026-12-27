@@ -12,6 +12,7 @@
 #include "uincampus/evaluation.hpp"
 #include "uincampus/matricule.hpp"
 #include "uincampus/note.hpp"
+#include "uincampus/persistence.hpp"
 #include "uincampus/promotion.hpp"
 #include "uincampus/regles.hpp"
 #include "uincampus/saisie.hpp"

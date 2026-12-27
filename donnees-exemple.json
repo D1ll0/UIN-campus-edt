@@ -1,0 +1,59 @@
+{
+  "agent": {
+    "fonction": "Cheffe de service",
+    "nom": "Souley",
+    "prenom": "Aïcha",
+    "service": "Scolarité"
+  },
+  "exporteLe": "2026-09-30T10:15:42Z",
+  "format": "uin-campus",
+  "generateurMatricules": {
+    "annee": 2026,
+    "dernierNumero": 3
+  },
+  "promotion": {
+    "etudiants": [
+      {
+        "matricule": "UIN-2026-001",
+        "nom": "Moussa",
+        "prenom": "Aïssata",
+        "resultats": [
+          { "note": 14.2, "ue": "INF201" },
+          { "note": 16.0, "ue": "INF203" }
+        ]
+      }
+    ],
+    "nom": "B2 Informatique 2026-2027"
+  },
+  "responsable": {
+    "grade": 1,
+    "nom": "Garba",
+    "prenom": "Ibrahim",
+    "specialite": "Génie logiciel"
+  },
+  "semestre": {
+    "libelle": "B2 Informatique — S3",
+    "ues": [
+      {
+        "code": "INF201",
+        "coefficient": 6.0,
+        "credits": 6,
+        "evaluation": {
+          "poidsControleContinu": 0.4,
+          "type": "controle-continu-examen"
+        },
+        "intitule": "Programmation orientée objet"
+      },
+      {
+        "code": "INF203",
+        "coefficient": 4.0,
+        "credits": 4,
+        "evaluation": {
+          "type": "examen-seul"
+        },
+        "intitule": "Bases de données"
+      }
+    ]
+  },
+  "version": 1
+}

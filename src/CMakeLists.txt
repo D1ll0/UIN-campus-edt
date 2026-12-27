@@ -17,7 +17,8 @@ add_library(uincampus_core
     etudiant.cpp
     promotion.cpp
     matricule.cpp
-    semestre.cpp)
+    semestre.cpp
+    persistence.cpp)
 
 add_library(uin::core ALIAS uincampus_core)
 
@@ -26,4 +27,4 @@ target_include_directories(uincampus_core
     PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated)
     
 target_compile_features(uincampus_core PUBLIC cxx_std_23)
-target_link_libraries(uincampus_core PRIVATE uincampus_options)
+target_link_libraries(uincampus_core PRIVATE uincampus_options nlohmann_json::nlohmann_json)
