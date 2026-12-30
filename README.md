@@ -17,3 +17,5 @@ cmake --build build
 ## Etat du projet
 Fait : salles, seances, 3 conflits, capacite, CSV, affichage, menu.
 Limite : pas de registre de salles.
+
+Le socle UIN-Campus est a la racine du depot ; le module EDT est dans modules/edt.
