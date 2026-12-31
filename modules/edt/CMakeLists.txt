@@ -1,12 +1,10 @@
-add_executable(uin-edt
-    src/seance.cpp
-    src/Salle.cpp
-    src/Groupe.cpp
-)
-
+cmake_minimum_required(VERSION 3.16)
+project(uin_edt CXX)
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+add_executable(uin-edt src/seance.cpp src/Salle.cpp)
 target_include_directories(uin-edt PRIVATE include)
-
-target_link_libraries(uin-edt PRIVATE
-    uincampus_core
-    uincampus_options
-)
+target_compile_options(uin-edt PRIVATE -Wall -Wextra)
+if(TARGET uincampus_core)
+  target_link_libraries(uin-edt PRIVATE uincampus_core)
+endif()

@@ -1,135 +1,107 @@
-# Conception du module Emploi du temps
+# Dossier de conception — Module « Salles et emplois du temps »
 
-## 1. Objectif
-Le module permet de construire et consulter un emploi du temps
-universitaire composé de séances CM, TD et TP.
+UIN-Campus, Bachelor 2, année universitaire 2026-2027 — Sujet 2
+Équipe : Arzika Amoré Abdoul-Rahamane (conception), Amadou Ousseini Abdoulaye (qualité), Youssouf Akanou Ridouane (livraison)
 
-## 2. Organisation des classes
+## 1. Reformulation du sujet et périmètre
 
-### Creneau
-Représente un jour, une heure de début et une heure de fin.
-Les heures sont stockées en minutes depuis minuit.
-La méthode chevauche détecte les chevauchements.
+La scolarité planifie les cours de chaque semestre dans les salles et amphithéâtres du campus. Le module doit empêcher qu'une même salle, un même enseignant ou un même groupe soit occupé deux fois au même moment.
 
-### Seance
-Classe abstraite représentant une séance.
-Elle contient l'UE, l'enseignant, le groupe, la salle et le créneau.
-Les types CM, TD et TP spécialisent cette classe.
+**Périmètre retenu (niveau de base)** : les cinq exigences du socle fonctionnel.
 
-### Salle
-Contient le code, le bâtiment, la capacité et les équipements.
-accepte vérifie la capacité.
-convientPourTp vérifie la présence de postes et la capacité.
+| Réf. | Fonctionnalité |
+|---|---|
+| EDT-01 | Gérer les salles (code, bâtiment, capacité, équipements) |
+| EDT-02 | Planifier une séance (UE, enseignant, groupe, salle, jour, créneau) |
+| EDT-03 | Refuser toute séance en conflit, avec un message précis |
+| EDT-04 | Vérifier la capacité et les équipements requis (TP) |
+| EDT-05 | Afficher l'emploi du temps d'un groupe, d'un enseignant ou d'une salle |
 
-### Groupe
-Représente un groupe avec son code et son effectif.
+À cela s'ajoutent : la sauvegarde et le chargement en CSV, un menu en mode texte, un rapport d'occupation des salles et un export CSV. Les fonctionnalités avancées (recherche de salles libres, proposition automatique de créneau, export `.ics`) ne sont pas retenues.
 
-### EmploiDuTemps
-Contient les séances avec std::unique_ptr<Seance>.
-Il permet :
-- d'ajouter des séances ;
-- de détecter les conflits ;
-- de consulter par groupe, enseignant et salle ;
-- de sauvegarder et charger les séances CSV ;
-- de charger avec validation des salles et groupes.
+## 2. Cas d'utilisation
 
-Les salles et groupes sont chargés séparément et transmis
-aux méthodes de validation.
+**Acteur principal** : l'agent de la scolarité.
 
-## Diagramme de classes
+- **Planifier une séance** : l'agent saisit le type, l'UE, l'enseignant, le groupe, la salle et le créneau. Le système accepte la séance ou la refuse en indiquant la cause (salle inconnue, salle trop petite, absence de postes, conflit de salle, d'enseignant ou de groupe).
+- **Consulter un emploi du temps** : l'agent donne un code (salle, enseignant ou groupe) et obtient les séances triées par jour et par heure.
+- **Produire le rapport et l'export** : le système affiche les heures d'occupation de chaque salle et exporte un emploi du temps en CSV.
+- **Sauvegarder** : les données sont écrites dans trois fichiers CSV et rechargées au démarrage.
+
+## 3. Diagramme de classes
+![Diagramme de classes du module salles](diagramme_classes.png)
 
 ```mermaid
 classDiagram
-    class Creneau {
-        -Jour jour_
-        -int debut_
-        -int fin_
-        +chevauche(Creneau) bool
-        +operator==(Creneau) bool
-    }
-
-    class Seance {
-        <<abstract>>
-        -string ue_
-        -string enseignant_
-        -string groupe_
-        -string salle_
-        -Creneau creneau_
-    }
-
-    class CM
-    class TD
-    class TP
-
-    class Salle {
-        -string code_
-        -string batiment_
-        -int capacite_
-        -bool projecteur_
-        -bool postes_
-        +accepte(int) bool
-        +convientPourTp(int) bool
-    }
-
-    class Groupe {
-        -string code_
-        -int effectif_
-    }
-
-    class EmploiDuTemps {
-        -vector~unique_ptr~Seance~~ seances_
-        +ajouter(unique_ptr~Seance~)
-        +sauvegarder(path)
-        +charger(path)
-        +afficherGroupe(groupe)
-        +afficherEnseignant(enseignant)
-        +afficherSalle(salle)
-    }
-
-    Seance <|-- CM
-    Seance <|-- TD
-    Seance <|-- TP
-    Seance --> Creneau
-    EmploiDuTemps o-- Seance
-    EmploiDuTemps ..> Salle : validation
-    EmploiDuTemps ..> Groupe : validation
+  class Salle { -code -batiment -capacite -projecteur -postes }
+  class Groupe { -code -effectif }
+  class Creneau { -jour -debut -fin +chevauche(autre) bool }
+  class Seance { <<abstract>> -ue -enseignant -groupe -salle +type() string +exigePostes() bool }
+  class CoursMagistral
+  class TD
+  class TP
+  class EmploiDuTemps { +ajouterSalle() +ajouterGroupe() +ajouterSeance() +planning(cle) }
+  class ErreurPlanning
+  Seance <|-- CoursMagistral
+  Seance <|-- TD
+  Seance <|-- TP
+  Seance *-- Creneau
+  EmploiDuTemps *-- Salle
+  EmploiDuTemps *-- Groupe
+  EmploiDuTemps *-- Seance
+  ErreurPlanning --|> ErreurUIN
+  Seance ..> UE : code d'UE
+  Seance ..> Enseignant : code libre
 ```
 
-## 3. Règles de gestion
-- Pas de conflit dans une même salle.
-- Pas de conflit pour un même enseignant.
-- Pas de conflit pour un même groupe.
-- La capacité de la salle doit être suffisante.
-- Un TP nécessite une salle équipée de postes.
-- Deux séances consécutives sont autorisées.
+`UE`, `Enseignant` et `ErreurUIN` appartiennent au socle, qui n'est pas modifié. Le module est dans l'espace de noms `uin::salles`.
 
-## 4. Données CSV
-Les données initiales se trouvent dans modules/edt/donnees/ :
-- groupes.csv
-- salles.csv
-- seances.csv
+## 4. Classes principales
 
-Les jours sont codés de 0 à 5, du lundi au samedi.
-Les heures sont stockées en minutes depuis minuit.
+| Classe | Responsabilité | Invariant | Type |
+|---|---|---|---|
+| `Salle` | Décrire une salle et ses équipements | Code et bâtiment non vides ; capacité > 0 | Entité |
+| `Groupe` | Décrire un groupe d'étudiants | Code non vide ; effectif > 0 | Entité |
+| `Creneau` | Représenter un horaire | 0 ≤ début < fin ≤ 24 | Objet valeur |
+| `Seance` | Représenter un cours planifié | Aucun identifiant vide | Entité abstraite |
+| `EmploiDuTemps` | Appliquer les règles de planification | Codes uniques ; aucune séance en conflit | Service |
 
-## 5. Tests réalisés
-13 tests internes vérifient :
-1. Deux créneaux consécutifs.
-2. Détection d'un chevauchement partiel.
-3. Conflit de salle.
-4. Conflit d'enseignant.
-5. Sauvegarde et rechargement CSV.
-6. Conflit de groupe.
-7. Capacité exacte.
-8. Capacité insuffisante.
-9. Salle sans postes pour un TP.
-10. Conversion de 08:30.
-11. Format d'heure invalide.
-12. Conversion de 00:00.
-13. Conversion de 23:59.
+Tous les invariants sont vérifiés par les constructeurs : un objet invalide ne peut pas exister. `Creneau` surcharge `==`, `<` et `<<`.
 
-## 6. Limites connues
-Le projecteur est enregistré mais n'intervient pas dans les validations.
-Le chargement CSV simple ne vérifie pas les salles et groupes.
-Le constructeur de Creneau ne vérifie pas encore seul
-que l'heure de début précède l'heure de fin.
+## 5. Relations et propriété
+
+- `EmploiDuTemps` possède les salles et les groupes **par valeur** (`std::vector`) et les séances par `std::unique_ptr<Seance>`, car ces dernières sont polymorphes. Il n'y a ni `new`, ni `delete`, ni pointeur brut possédant.
+- Une séance désigne sa salle, son groupe, son enseignant et son UE par **identifiant** (texte), non par pointeur. Aucune référence ne peut donc devenir pendante.
+- Les codes d'UE sont vérifiés dans le semestre du socle lorsque l'option `--campus` est utilisée. Les enseignants du socle n'ont pas de matricule : ils sont désignés par un code libre.
+
+## 6. Choix de conception
+
+- **Hiérarchie** : `CoursMagistral`, `TD` et `TP` héritent de `Seance` (classe abstraite, destructeur virtuel). Le TP redéfinit `exigePostes()`. Ce choix permet d'ajouter un type de séance sans modifier `EmploiDuTemps`.
+- **Erreurs** : `ErreurPlanning` dérive de `uin::ErreurUIN` pour les refus métier. `std::optional` signale une recherche sans résultat (`trouverSalle`). Les erreurs de fichier utilisent `uin::ErreurFichier` et `uin::FormatInvalide`.
+- **Règle de conflit** : deux créneaux du même jour se chevauchent si `début(A) < fin(B)` et `début(B) < fin(A)`. Des créneaux adjacents (fin 10 h, début 10 h) ne sont pas en conflit.
+
+## 7. Persistance
+
+Trois fichiers CSV, séparés par des points-virgules, avec une ligne d'en-tête :
+
+```text
+salles.csv   : code;batiment;capacite;projecteur;postes      ex. A1;Bloc A;60;1;0
+groupes.csv  : code;effectif                                 ex. L2-INFO;45
+seances.csv  : type;ue;enseignant;groupe;salle;jour;debut;fin ex. CM;INF201;ENS01;L2-INFO;A1;1;8;10
+```
+
+Au chargement, toute donnée invalide est refusée avec le nom du fichier, le numéro de ligne et la cause.
+
+## 8. Stratégie de test
+
+Un programme de vérification (`verification`) exécute au moins cinq cas : capacité exactement égale acceptée, chevauchement refusé, créneaux adjacents acceptés, TP sans postes refusé et aller-retour par fichiers. Il compte deux cas d'erreur.
+
+## 9. Planning et rôles
+
+| Rôle | Responsabilités | Parties du code |
+|---|---|---|
+| Conception | Diagramme, cohérence, respect du socle | `Salle`, `Groupe`, `Creneau` |
+| Qualité | Tests, avertissements, relecture | `Seance`, `EmploiDuTemps`, vérification |
+| Livraison | Git, README, journal, rapport | CSV, menu, données |
+
+Travail sur des branches courtes, fusionnées par demandes de fusion relues par un autre membre. Le journal de bord est mis à jour chaque semaine.
