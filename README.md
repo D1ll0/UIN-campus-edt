@@ -1,21 +1,21 @@
-# UIN-Campus - Module EDT (salles et emplois du temps)
-
-Module C++ qui planifie des seances (CM, TD, TP) dans des salles,
-et refuse les conflits de salle, d'enseignant et de groupe.
-
-## Equipe
-- Amadou Ousseini Abdoulaye (D1ll0) : seances, emploi du temps, CSV, menu, verification
-- Arzika Amore Abdoulrahamane (arzikaabdoulrahamane) : classe Salle
-- Youssouf Akanou Ridouane (ridouaneyoussouf9566) : documents
-
-## Compiler et lancer
-cd modules/edt
-cmake -S . -B build
-cmake --build build
-./build/uin-edt
-
-## Etat du projet
-Fait : salles, seances, 3 conflits, capacite, CSV, affichage, menu.
-Limite : pas de registre de salles.
-
-Le socle UIN-Campus est a la racine du depot ; le module EDT est dans modules/edt.
+# UIN-Campus
+## Description
+UIN-Campus est un système de gestion académique développé en c++ dans dans le cadre des travaux pratiques.
+### Technologies et versions
+tableau
+outils              versions
+g++                 15.2.0
+clang++              21.1.8
+cmake                4.2.3
+ninja                 1.13.2
+gdb                   17.1
+git                  2.53.0
+clang-format          21.1.8 
+clang-tidy            21.1.8 
+#### version
+0.1.0
+###### Compilation
+'''bash
+cmake --preset debug
+cmake --build --preset debug
+./build/debug/uin-campus 
