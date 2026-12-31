@@ -1,21 +1,37 @@
-# UIN-Campus - Module EDT (salles et emplois du temps)
+# UIN-Campus — Module Emploi du temps
 
-Module C++ qui planifie des seances (CM, TD, TP) dans des salles,
-et refuse les conflits de salle, d'enseignant et de groupe.
+## Présentation
+Module C++ de gestion des emplois du temps universitaires.
+Il gère les séances CM, TD et TP et détecte les conflits.
 
-## Equipe
-- Amadou Ousseini Abdoulaye (D1ll0) : seances, emploi du temps, CSV, menu, verification
-- Arzika Amore Abdoulrahamane (arzikaabdoulrahamane) : classe Salle
-- Youssouf Akanou Ridouane (ridouaneyoussouf9566) : documents
+## Fonctionnalités
+- Gestion des séances CM, TD et TP.
+- Détection des conflits de salle, enseignant et groupe.
+- Vérification de la capacité des salles.
+- Vérification des salles adaptées aux TP.
+- Chargement des groupes et salles depuis CSV.
+- Sauvegarde et chargement des séances CSV.
+- Consultation par groupe, enseignant et salle.
+- Menu interactif.
 
-## Compiler et lancer
-cd modules/edt
-cmake -S . -B build
-cmake --build build
-./build/uin-edt
+## Compilation
 
-## Etat du projet
-Fait : salles, seances, 3 conflits, capacite, CSV, affichage, menu.
-Limite : pas de registre de salles.
+Depuis la racine du projet :
 
-Le socle UIN-Campus est a la racine du depot ; le module EDT est dans modules/edt.
+    cmake -S . -B build
+    cmake --build build -j2
+    ./build/modules/edt/uin-edt
+
+## Tests
+13 tests internes couvrent les conflits, les capacités,
+les salles de TP, les heures et la persistance CSV.
+
+## Limites
+- Pas de gestion dynamique des salles et groupes dans le menu.
+- Le projecteur est enregistré mais pas utilisé dans les validations.
+- Le chargement CSV simple ne vérifie pas les salles et groupes.
+
+## Équipe
+- Amadou Ousseini Abdoulaye : séances, EDT, CSV, menu et tests.
+- Arzika Amore Abdoulrahamane : classe Salle.
+- Youssouf Akanou Ridouane : documentation.

@@ -8,12 +8,89 @@
 #include <ostream>
 #include "uincampus/salles/Salle.hpp"
 #include <stdexcept>
-
+#include "uincampus/salles/Groupe.hpp"
+#include <unordered_map>
 
 class ConflitException : public std::runtime_error {
 public:
     using std::runtime_error::runtime_error;
 };
+
+using Groupes = std::unordered_map<std::string, uin::salles::Groupe>;
+using Salles = std::unordered_map<std::string, uin::salles::Salle>;
+
+Groupes chargerGroupes(const std::string& chemin) {
+    std::ifstream fichier(chemin);
+
+    if (!fichier) {
+        throw std::runtime_error("Impossible d'ouvrir : " + chemin);
+    }
+
+    Groupes groupes;
+    std::string ligne;
+    std::getline(fichier, ligne);
+
+    while (std::getline(fichier, ligne)) {
+        if (ligne.empty()) continue;
+
+        std::stringstream ss(ligne);
+        std::string code, effectifTexte;
+
+        if (!std::getline(ss, code, ';') ||
+            !std::getline(ss, effectifTexte, ';')) {
+            throw std::runtime_error("Ligne groupe invalide : " + ligne);
+        }
+
+        int effectif = std::stoi(effectifTexte);
+
+        if (!groupes.emplace(
+                code, uin::salles::Groupe(code, effectif)).second) {
+            throw std::runtime_error("Groupe en double : " + code);
+        }
+    }
+
+    return groupes;
+}
+
+Salles chargerSalles(const std::string& chemin) {
+    std::ifstream fichier(chemin);
+
+    if (!fichier) {
+        throw std::runtime_error("Impossible d'ouvrir : " + chemin);
+    }
+
+    Salles salles;
+    std::string ligne;
+    std::getline(fichier, ligne);
+
+    while (std::getline(fichier, ligne)) {
+        if (ligne.empty()) continue;
+
+        std::stringstream ss(ligne);
+        std::string code, batiment, capaciteTexte;
+        std::string projecteurTexte, postesTexte;
+
+        if (!std::getline(ss, code, ';') ||
+            !std::getline(ss, batiment, ';') ||
+            !std::getline(ss, capaciteTexte, ';') ||
+            !std::getline(ss, projecteurTexte, ';') ||
+            !std::getline(ss, postesTexte, ';')) {
+            throw std::runtime_error("Ligne salle invalide : " + ligne);
+        }
+
+        int capacite = std::stoi(capaciteTexte);
+        bool projecteur = std::stoi(projecteurTexte) != 0;
+        bool postes = std::stoi(postesTexte) != 0;
+
+        if (!salles.emplace(
+                code, uin::salles::Salle(
+                    code, batiment, capacite, projecteur, postes)).second) {
+            throw std::runtime_error("Salle en double : " + code);
+        }
+    }
+
+    return salles;
+}
 
 enum class Jour { Lundi, Mardi, Mercredi, Jeudi, Vendredi, Samedi, };
 
@@ -183,6 +260,40 @@ public:
 
     }   
 
+    void ajouter(std::unique_ptr<Seance> s,
+             const Groupes& groupes,
+             const Salles& salles) {
+
+    if (!s) {
+        throw std::invalid_argument("Seance vide");
+    }
+
+    auto groupe = groupes.find(s->groupe());
+
+    if (groupe == groupes.end()) {
+        throw std::invalid_argument("Groupe inconnu : " + s->groupe());
+    }
+
+    auto salle = salles.find(s->salle());
+
+    if (salle == salles.end()) {
+        throw std::invalid_argument("Salle inconnue : " + s->salle());
+    }
+
+    int effectif = groupe->second.effectif();
+
+    if (s->type() == "TP") {
+        if (!salle->second.convientPourTp(effectif)) {
+            throw std::invalid_argument(
+                "Salle incompatible avec le TP ou effectif trop grand");
+        }
+    } else if (!salle->second.accepte(effectif)) {
+        throw std::invalid_argument("Capacite de salle insuffisante");
+    }
+
+    ajouter(std::move(s));
+}
+
     std::size_t taille() const { return seances_.size();  }
 
     void sauvegarder(const std::string& chemin) const {
@@ -215,6 +326,49 @@ public:
         }
         return edt;
     }
+   static EmploiDuTemps charger(
+       const std::string& chemin,
+       const Groupes& groupes,
+       const Salles& salles) {
+
+       std::ifstream f(chemin);
+
+       if (!f) {
+           throw std::runtime_error("Impossible d'ouvrir le fichier : " + chemin);
+       }
+
+       EmploiDuTemps edt;
+       std::string ligne;
+       int numero = 0;
+       bool premiereLigne = true;
+
+       while (std::getline(f, ligne)) {
+           ++numero;
+
+           if (premiereLigne) {
+               premiereLigne = false;
+               if (ligne == "type;ue;enseignant;groupe;salle;jour;debut;fin") {
+                    continue;
+               }
+           }
+
+           if (ligne.empty()) continue;
+
+           try {
+               edt.ajouter(depuisLigneCsv(ligne), groupes, salles);
+           } catch (const std::exception& e) {
+               throw std::runtime_error(
+                    "Ligne " + std::to_string(numero) + " : " + e.what());
+           }
+        }
+
+    return edt;
+}
+
+
+
+
+
 
     void afficherGroupe(const std::string& groupe) const {
         for (const auto& s : seances_) {
@@ -312,7 +466,7 @@ void verifier() {
     std::getline(std::cin, reponse);
     return reponse;
 }
-void menu(EmploiDuTemps& edt) {
+void menu(EmploiDuTemps& edt, const Groupes& groupes, const Salles& salles) {
     std::string ligne;
     while (true) {
         std::cout << "\n1. Afficher un groupe\n2. Afficher un enseignant\n"
@@ -341,7 +495,7 @@ void menu(EmploiDuTemps& edt) {
                 int debut = lireHeure(demander("Debut (HH:MM) : "));
                 int fin = lireHeure(demander("Fin (HH:MM) : "));
                 edt.ajouter(depuisLigneCsv(type + ";" + ue + ";" + ens + ";" + groupe + ";"
-                    + salle + ";" + jour + ";" + std::to_string(debut) + ";" + std::to_string(fin)));
+                    + salle + ";" + jour + ";" + std::to_string(debut) + ";" + std::to_string(fin)), groupes, salles);
                 std::cout << "Seance ajoutee.\n";
             } else if (ligne == "5") {
                 edt.sauvegarder("seances.csv");
@@ -359,14 +513,33 @@ void menu(EmploiDuTemps& edt) {
 }
 
 
+int main() {
+    std::cout << "\n========== VERIFICATION DES TESTS ==========\n";
+    verifier();
 
+    std::cout << "\n========== LANCEMENT DE L'APPLICATION ==========\n";
 
-int main()  {
+    try {
+        const Groupes groupes =
+            chargerGroupes("modules/edt/donnees/groupes.csv");
 
-    EmploiDuTemps edt;
-    edt.ajouter(std::make_unique<CM>("INF201", "ENS01", "G1", "A101", Creneau(Jour::Lundi, 480, 600)));
-    menu(edt);
+        const Salles salles =
+            chargerSalles("modules/edt/donnees/salles.csv");
+
+        EmploiDuTemps edt = EmploiDuTemps::charger(
+            "modules/edt/donnees/seances.csv",
+            groupes,
+            salles
+        );
+
+        std::cout << "Chargement des seances reussi.\n";
+
+        menu(edt, groupes, salles);
+
+    } catch (const std::exception& e) {
+        std::cerr << "Erreur : " << e.what() << '\n';
+        return 1;
+    }
 
     return 0;
-
 }
