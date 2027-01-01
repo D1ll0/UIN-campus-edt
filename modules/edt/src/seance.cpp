@@ -9,6 +9,8 @@
 #include "uincampus/salles/Salle.hpp"
 #include <stdexcept>
 
+// Role : erreur metier lancee quand une seance est en conflit.
+// Invariant : porte un message precis (salle, enseignant ou groupe).
 
 class ConflitException : public std::runtime_error {
 public:
@@ -49,11 +51,19 @@ int lireHeure(const std::string& texte) {
     return h * 60 + m;
 }
 
+// Role : une plage horaire dans la semaine (jour, debut, fin en minutes).
+// Invariant : debut < fin.
+
 class Creneau {
 public:
     Creneau(Jour jour, int debut, int fin)
-        : jour_(jour), debut_(debut), fin_(fin) {}
-    
+        : jour_(jour), debut_(debut), fin_(fin) {
+            if (debut >= fin) {
+                throw std::invalid_argument("Le debut doit etre avant la fin");
+            }
+            
+        }
+ 
     bool chevauche(const Creneau& autre) const {
         return jour_ == autre.jour_
             && debut_ < autre.fin_
@@ -77,6 +87,9 @@ std::string heure(int minutes);
 std::ostream& operator<<(std::ostream& os, const Creneau& c) {
     return os << nomJour(c.jour()) << " " << heure(c.debut()) << "-" << heure(c.fin());
 }
+
+// Role : une seance planifiee, classe abstraite (CM, TD ou TP).
+// Invariant : UE, enseignant, groupe et salle sont des identifiants.
 
 class Seance {
 public :
@@ -116,17 +129,23 @@ private:
     
 };
 
+// Role : cours magistral. Meme invariant que Seance.
+
 class CM : public Seance {
 public:
     using Seance::Seance;
     std::string type() const override  {return "CM";}
 };
 
+// Role : travaux diriges. Meme invariant que Seance.
+
 class TD : public Seance {
 public:
     using Seance::Seance;
     std::string type() const override { return "TD"; }
 };
+
+// Role : travaux pratiques. Meme invariant que Seance.
 
 class  TP : public Seance {
 public:    
@@ -164,6 +183,9 @@ std::unique_ptr<Seance>  depuisLigneCsv(const std::string& ligne) {
     if (p[0] == "TP") return std::make_unique<TP>(p[1], p[2], p[3], p[4], c);
     throw std::runtime_error("type inconnu : " + p[0]);
 }
+
+// Role : garde les seances (unique_ptr), sauvegarde et charge en CSV.
+// Invariant : aucune paire de seances n'est en conflit.
 
 class EmploiDuTemps {
 public:
@@ -301,8 +323,23 @@ void verifier() {
     
     cas("lireHeure 00:00 vaut 0", lireHeure("00:00") == 0);
     cas("lireHeure 23:59 vaut 1439", lireHeure("23:59") == 1439);
+    
+    
+    try {
+        Creneau mauvais(Jour::Lundi, 600, 480);
+    } catch (const std::invalid_argument&) {
+        
+        erreur = true;
+    }
+    cas("creneau invalide refuse", erreur);
 
-
+    bool invalide = false;
+    try {
+        Creneau mauvais(Jour::Lundi, 600, 480);
+    } catch (const std::invalid_argument&) {
+        invalide = true;
+    }
+    cas("creneau invalide refuse", invalide);
 
 
 }
@@ -365,6 +402,7 @@ int main()  {
 
     EmploiDuTemps edt;
     edt.ajouter(std::make_unique<CM>("INF201", "ENS01", "G1", "A101", Creneau(Jour::Lundi, 480, 600)));
+    verifier();
     menu(edt);
 
     return 0;

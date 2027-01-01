@@ -6,3 +6,7 @@ build/
  *.so
  *.exe
  compile_commands.json
+build/
+.cache/
+compile_commands.json
+sauvegarde-docs/

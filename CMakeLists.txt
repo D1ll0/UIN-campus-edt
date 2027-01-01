@@ -40,3 +40,4 @@ FetchContent_MakeAvailable(json)
 
 add_subdirectory(src)
 add_subdirectory(app)
+add_subdirectory(modules/edt)
